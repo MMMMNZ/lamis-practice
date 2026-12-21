@@ -1,11 +1,10 @@
 import json
+import sys
 from collections import Counter
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
-from urllib.request import urlopen
 
-FEED_URL = "https://lamis.badboyidrisov.workers.dev/practice/feed/42c721f7dc1b97765426639b052fc567/today.json"
 REPORTS_DIR = Path(__file__).resolve().parent / "reports"
 
 CATEGORIES = (
@@ -63,8 +62,8 @@ def summarize(feed):
 
 
 def main():
-    with urlopen(FEED_URL, timeout=30) as response:
-        feed = json.load(response, parse_float=Decimal)
+    with Path(sys.argv[1]).open(encoding="utf-8") as source:
+        feed = json.load(source, parse_float=Decimal)
     report_date, report = summarize(feed)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     (REPORTS_DIR / f"{report_date}.md").write_text(report, encoding="utf-8")

@@ -17,15 +17,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout main
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: main
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - name: Download JSON feed
+        run: |
+          curl --fail --silent --show-error --location \
+            --connect-timeout 15 --max-time 60 --retry 3 \
+            --header 'Accept: application/json' \
+            --output "$RUNNER_TEMP/lamis-feed.json" \
+            'https://lamis.badboyidrisov.workers.dev/practice/feed/42c721f7dc1b97765426639b052fc567/today.json'
       - name: Generate report
-        run: python 07-autopilot/report.py
+        run: python 07-autopilot/report.py "$RUNNER_TEMP/lamis-feed.json"
       - name: Commit changed report
         run: |
           git config user.name "github-actions[bot]"
