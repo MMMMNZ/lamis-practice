@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Калькулятор рабочих дней 2027</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; font: 16px/1.5 system-ui, sans-serif; background: #f1f5f9; color: #172b40; }
+    main { width: 100%; max-width: 520px; padding: 32px; background: white; border: 1px solid #dbe3ec; border-radius: 16px; box-shadow: 0 8px 32px #172b400d; }
+    h1 { font-size: 26px; line-height: 1.2; margin: 0 0 24px; }
+    label { display: block; font-weight: 600; margin: 16px 0 6px; }
+    input, button { width: 100%; font: inherit; padding: 11px 14px; border-radius: 8px; }
+    input { border: 1px solid #9cacc0; color: inherit; background: white; }
+    button { margin-top: 24px; border: 0; background: #1657a1; color: white; font-weight: 600; cursor: pointer; }
+    button:hover { background: #124984; }
+    :focus-visible { outline: 3px solid #5799e3; outline-offset: 3px; }
+    #result { font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+    #result:not(:empty) { margin-top: 24px; padding: 16px; background: #edf4fc; border-radius: 8px; }
+    footer { border-top: 1px solid #dbe3ec; margin-top: 28px; padding-top: 16px; color: #52647a; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Калькулятор рабочих дней 2027</h1>
+    <label for="start">Дата начала</label>
+    <input id="start" type="date">
+    <label for="end">Дата окончания</label>
+    <input id="end" type="date">
+    <button id="calc" type="button">Посчитать</button>
+    <div id="result"></div>
+    <footer>Вариант 2B16</footer>
+  </main>
+  <script>
+    'use strict';
+
+    const holidays = new Set([
+      '2027-01-01', '2027-03-08', '2027-03-10', '2027-03-21',
+      '2027-05-09', '2027-05-17', '2027-09-01', '2027-10-01', '2027-12-08'
+    ]);
+    const transferredDaysOff = new Set([
+      '2027-03-11', '2027-03-22', '2027-05-10', '2027-09-02', '2027-12-09'
+    ]);
+    const workingSaturdays = new Set([
+      '2027-03-20', '2027-09-11', '2027-12-04'
+    ]);
+    const companyDaysOff = new Set([
+      '2027-02-16', '2027-07-01', '2027-07-15', '2027-08-05'
+    ]);
+    const DAY_MS = 86400000;
+
+    function parse2027(value) {
+      if (!/^2027-\d{2}-\d{2}$/.test(value)) return NaN;
+      const [year, month, day] = value.split('-').map(Number);
+      const time = Date.UTC(year, month - 1, day);
+      return new Date(time).toISOString().slice(0, 10) === value ? time : NaN;
+    }
+
+    function calculateWorkingDays(startValue, endValue) {
+      const start = parse2027(startValue);
+      const end = parse2027(endValue);
+      if (Number.isNaN(start) || Number.isNaN(end)) {
+        return 'Даты должны быть в пределах 2027 года';
+      }
+      if (end < start) {
+        return 'Дата окончания раньше даты начала';
+      }
+
+      let count = 0;
+      for (let time = start; time <= end; time += DAY_MS) {
+        const date = new Date(time);
+        const key = date.toISOString().slice(0, 10);
+        if (companyDaysOff.has(key) || holidays.has(key) || transferredDaysOff.has(key)) continue;
+        const weekday = date.getUTCDay();
+        if (workingSaturdays.has(key) || (weekday >= 1 && weekday <= 5)) count++;
+      }
+      return count;
+    }
+
+    document.getElementById('calc').addEventListener('click', () => {
+      const start = document.getElementById('start').value;
+      const end = document.getElementById('end').value;
+      document.getElementById('result').textContent = String(calculateWorkingDays(start, end));
+    });
+  </script>
+</body>
+</html>
